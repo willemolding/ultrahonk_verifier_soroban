@@ -41,8 +41,8 @@ use crate::{
     },
     key::VerificationKey,
     proof::{
-        convert_pairing_points_to_g1, generate_recursion_separator, CommonProofData, ParsedProof,
-        PlainProof, ProofError, ZKProof,
+        convert_pairing_points_to_g1, generate_recursion_separator, pairing_points_are_default,
+        CommonProofData, ParsedProof, PlainProof, ProofError, ZKProof,
     },
     relations::accumulate_relation_evaluations,
     srs::{SRS_G2, SRS_G2_VK},
@@ -146,12 +146,23 @@ fn check_public_input_number(vk: &VerificationKey, pubs: &Pubs) -> Result<(), Ve
     // In bb 0.86.0, public inputs and the pairing point object are combined under the hood
     // see: https://github.com/AztecProtocol/barretenberg/issues/1331
     if vk.combined_input_size - PAIRING_POINTS_SIZE as u64 != pubs.len() as u64 {
-        Err(VerifyError::PublicInputError {
+        return Err(VerifyError::PublicInputError {
             message: "Provided public inputs length does not match value in vk",
-        })
-    } else {
-        Ok(())
+        });
     }
+
+    // Since bb 5.0, the verifier rejects public inputs that are not canonical
+    // scalar field elements (>= r), instead of implicitly reducing them.
+    for word in pubs {
+        let value = utils::read_u256(word).expect("Public inputs are 32-byte words");
+        if value >= Fr::MODULUS {
+            return Err(VerifyError::PublicInputError {
+                message: "Public input value exceeds scalar field modulus",
+            });
+        }
+    }
+
+    Ok(())
 }
 
 // Verify the sumcheck part of the proof.
@@ -494,9 +505,6 @@ fn verify_shplemini(
 
             let mut batching_scalars = [Fr::ZERO; NUM_LIBRA_EVALUATIONS];
 
-            // Artifact of interleaving, see TODO(https://github.com/AztecProtocol/barretenberg/issues/1293): Decouple Gemini from Interleaving
-            batching_challenge *= zktp.shplonk_nu.square();
-
             for i in 0..NUM_LIBRA_EVALUATIONS {
                 let scaling_factor = denominators[i] * batching_challenge;
                 batching_scalars[i] = -scaling_factor;
@@ -551,27 +559,35 @@ fn verify_shplemini(
     //     .into_affine();
     let p_1 = -quotient_commitment;
 
-    // Aggregate pairing points
-    let (p_0_other, p_1_other) =
-        convert_pairing_points_to_g1(env, parsed_proof.pairing_point_object())?;
-    let recursion_separator = generate_recursion_separator(env, &p_0, &p_1, &p_0_other, &p_1_other);
+    // Aggregate pairing points carried in the proof. Since bb 5.0, non-recursive
+    // proofs carry an all-zero (default) pairing point object, in which case
+    // aggregation is skipped entirely and the Shplemini points are used directly.
+    let pairing_point_object = parsed_proof.pairing_point_object();
+    let (lhs, rhs) = if pairing_points_are_default(pairing_point_object) {
+        (p_0.0, p_1.0)
+    } else {
+        let (p_0_other, p_1_other) = convert_pairing_points_to_g1(env, pairing_point_object)?;
+        let recursion_separator =
+            generate_recursion_separator(env, &p_0, &p_1, &p_0_other, &p_1_other);
 
-    // accumulate with aggregate points in proof
-    let a = env
-        .crypto()
-        .bn254()
-        .g1_mul(&p_0.0, &to_soroban_fr(env, &recursion_separator));
+        // accumulate with aggregate points in proof
+        let a = env
+            .crypto()
+            .bn254()
+            .g1_mul(&p_0.0, &to_soroban_fr(env, &recursion_separator));
 
-    let b = env
-        .crypto()
-        .bn254()
-        .g1_mul(&p_1.0, &to_soroban_fr(env, &recursion_separator));
+        let b = env
+            .crypto()
+            .bn254()
+            .g1_mul(&p_1.0, &to_soroban_fr(env, &recursion_separator));
 
-    let g1_points = soroban_sdk::vec![
-        env,
-        env.crypto().bn254().g1_add(&a, &p_0_other.0),
-        env.crypto().bn254().g1_add(&b, &p_1_other.0),
-    ];
+        (
+            env.crypto().bn254().g1_add(&a, &p_0_other.0),
+            env.crypto().bn254().g1_add(&b, &p_1_other.0),
+        )
+    };
+
+    let g1_points = soroban_sdk::vec![env, lhs, rhs];
 
     let g2_points = soroban_sdk::vec![
         env,

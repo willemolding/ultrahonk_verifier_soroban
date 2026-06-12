@@ -217,12 +217,14 @@ pub(crate) struct RelationParametersChallenges {
 }
 
 impl RelationParametersChallenges {
-    // Constructor
-    pub(crate) fn new(eta: Fr, eta_two: Fr, eta_three: Fr, beta: Fr, gamma: Fr) -> Self {
+    // Constructor. Since bb 5.0 there is a single eta challenge; eta_two and
+    // eta_three are its powers (eta², eta³) rather than independent challenges.
+    pub(crate) fn new(eta: Fr, beta: Fr, gamma: Fr) -> Self {
+        let eta_two = eta * eta;
         RelationParametersChallenges {
             eta,
             eta_two,
-            eta_three,
+            eta_three: eta_two * eta,
             beta,
             gamma,
         }
@@ -334,7 +336,7 @@ fn generate_relation_parameters_challenges(
     vk_hash: &EVMWord,
 ) -> (RelationParametersChallenges, Fr) {
     // Round 0
-    let [eta, eta_two, eta_three, previous_challenge] =
+    let [eta, previous_challenge] =
         generate_eta_challenge(env, parsed_proof, public_inputs, vk_hash);
 
     // Round 1
@@ -342,18 +344,20 @@ fn generate_relation_parameters_challenges(
         generate_beta_and_gamma_challenges(env, previous_challenge, parsed_proof);
 
     (
-        RelationParametersChallenges::new(eta, eta_two, eta_three, beta, gamma),
+        RelationParametersChallenges::new(eta, beta, gamma),
         next_previous_challenge,
     )
 }
 
-// Generate the eta challenges
+// Generate the eta challenge. Since bb 5.0 a single eta challenge is squeezed here
+// (its powers are computed by the relations); previously this round generated
+// eta, eta_two and eta_three via an extra hash.
 fn generate_eta_challenge(
     env: &Env,
     parsed_proof: &ParsedProof,
     public_inputs: &Pubs,
     vk_hash: &EVMWord,
-) -> [Fr; 4] {
+) -> [Fr; 2] {
     let mut round0 = Keccak256::new(env).chain_update(vk_hash);
 
     for word in public_inputs
@@ -382,18 +386,11 @@ fn generate_eta_challenge(
         .finalize()
         .into();
 
-    let mut previous_challenge = Fr::from_be_bytes_mod_order(&hash);
+    let previous_challenge = Fr::from_be_bytes_mod_order(&hash);
 
-    let (eta, eta_two) = split_challenge(previous_challenge);
+    let (eta, _) = split_challenge(previous_challenge);
 
-    let hash: EVMWord = Keccak256::new(env)
-        .chain_update(previous_challenge.into_be_bytes32())
-        .finalize()
-        .into();
-    previous_challenge = Fr::from_be_bytes_mod_order(&hash);
-    let (eta_three, _) = split_challenge(previous_challenge);
-
-    [eta, eta_two, eta_three, previous_challenge]
+    [eta, previous_challenge]
 }
 
 // Generate beta and gamma challenges

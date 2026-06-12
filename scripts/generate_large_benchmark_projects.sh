@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-NOIR_VERSION="1.0.0-beta.17"
-BB_VERSION="3.0.3"
+NOIR_VERSION="1.0.0-beta.21"
+BB_VERSION="5.0.0"
 
 set -e
 

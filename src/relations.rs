@@ -210,23 +210,30 @@ fn accumulate_log_derivative_lookup_relation(
     evals: &mut [Fr; NUMBER_OF_SUBRELATIONS],
     domain_sep: Fr,
 ) {
+    // Since bb 5.0 the logup relation batches table columns with powers of beta
+    // (previously eta, eta_two, eta_three were used).
+    let beta_sqr = rp_challenges.beta * rp_challenges.beta;
+    let beta_cube = beta_sqr * rp_challenges.beta;
+
     // Calculate the write term (the table accumulation)
+    // table_term = table_1 + γ + table_2 * β + table_3 * β² + table_4 * β³
     let write_term = wire(p, Wire::TABLE_1)
         + rp_challenges.gamma
-        + (wire(p, Wire::TABLE_2) * rp_challenges.eta)
-        + (wire(p, Wire::TABLE_3) * rp_challenges.eta_two)
-        + (wire(p, Wire::TABLE_4) * rp_challenges.eta_three);
+        + (wire(p, Wire::TABLE_2) * rp_challenges.beta)
+        + (wire(p, Wire::TABLE_3) * beta_sqr)
+        + (wire(p, Wire::TABLE_4) * beta_cube);
 
-    // Calculate the write term
+    // Calculate the read term
+    // lookup_term = derived_entry_1 + γ + derived_entry_2 * β + derived_entry_3 * β² + q_index * β³
     let derived_entry_1 =
         wire(p, Wire::W_L) + rp_challenges.gamma + (wire(p, Wire::Q_R) * wire(p, Wire::W_L_SHIFT));
     let derived_entry_2 = wire(p, Wire::W_R) + wire(p, Wire::Q_M) * wire(p, Wire::W_R_SHIFT);
     let derived_entry_3 = wire(p, Wire::W_O) + wire(p, Wire::Q_C) * wire(p, Wire::W_O_SHIFT);
 
     let read_term = derived_entry_1
-        + derived_entry_2 * rp_challenges.eta
-        + derived_entry_3 * rp_challenges.eta_two
-        + wire(p, Wire::Q_O) * rp_challenges.eta_three;
+        + derived_entry_2 * rp_challenges.beta
+        + derived_entry_3 * beta_sqr
+        + wire(p, Wire::Q_O) * beta_cube;
 
     let read_inverse = wire(p, Wire::LOOKUP_INVERSES) * write_term;
     let write_inverse = wire(p, Wire::LOOKUP_INVERSES) * read_term;
