@@ -17,7 +17,7 @@
 use crate::Fr;
 use ark_ff::MontFp;
 
-pub const CONST_PROOF_SIZE_LOG_N: usize = 25;
+pub const CONST_PROOF_SIZE_LOG_N: usize = 28;
 pub const NUMBER_OF_SUBRELATIONS: usize = 28;
 pub const BATCHED_RELATION_PARTIAL_LENGTH: usize = 8; // for Plain case (i.e., non-ZK)
 pub const ZK_BATCHED_RELATION_PARTIAL_LENGTH: usize = 9; // for ZK case
@@ -47,7 +47,7 @@ pub const GROUP_ELEMENT_SIZE: usize = 64;
 // EVM words are 32 bytes long
 pub const EVM_WORD_SIZE: usize = 32;
 // Number of entries in the Pairing Point Object array.
-// Since bb 5.0, each G1 coordinate is split into 2 limbs (lo: 136 bits, hi: 120 bits),
+// Since bb 4.x, each G1 coordinate is split into 2 limbs (lo: 136 bits, hi: 120 bits),
 // so two points take 8 field elements (previously 16 x 68-bit limbs).
 pub const PAIRING_POINTS_SIZE: usize = 8;
 // Bit widths of pairing point limbs: even-indexed limbs are the low 136 bits of a

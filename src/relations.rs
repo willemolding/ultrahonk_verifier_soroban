@@ -210,7 +210,7 @@ fn accumulate_log_derivative_lookup_relation(
     evals: &mut [Fr; NUMBER_OF_SUBRELATIONS],
     domain_sep: Fr,
 ) {
-    // Since bb 5.0 the logup relation batches table columns with powers of beta
+    // Since bb 4.x the logup relation batches table columns with powers of beta
     // (previously eta, eta_two, eta_three were used).
     let beta_sqr = rp_challenges.beta * rp_challenges.beta;
     let beta_cube = beta_sqr * rp_challenges.beta;

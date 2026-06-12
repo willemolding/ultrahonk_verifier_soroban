@@ -151,7 +151,7 @@ fn check_public_input_number(vk: &VerificationKey, pubs: &Pubs) -> Result<(), Ve
         });
     }
 
-    // Since bb 5.0, the verifier rejects public inputs that are not canonical
+    // Since bb 4.x, the verifier rejects public inputs that are not canonical
     // scalar field elements (>= r), instead of implicitly reducing them.
     for word in pubs {
         let value = utils::read_u256(word).expect("Public inputs are 32-byte words");
@@ -505,6 +505,9 @@ fn verify_shplemini(
 
             let mut batching_scalars = [Fr::ZERO; NUM_LIBRA_EVALUATIONS];
 
+            // Artifact of interleaving, see TODO(https://github.com/AztecProtocol/barretenberg/issues/1293): Decouple Gemini from Interleaving
+            batching_challenge *= zktp.shplonk_nu.square();
+
             for i in 0..NUM_LIBRA_EVALUATIONS {
                 let scaling_factor = denominators[i] * batching_challenge;
                 batching_scalars[i] = -scaling_factor;
@@ -559,7 +562,7 @@ fn verify_shplemini(
     //     .into_affine();
     let p_1 = -quotient_commitment;
 
-    // Aggregate pairing points carried in the proof. Since bb 5.0, non-recursive
+    // Aggregate pairing points carried in the proof. Since bb 4.x, non-recursive
     // proofs carry an all-zero (default) pairing point object, in which case
     // aggregation is skipped entirely and the Shplemini points are used directly.
     let pairing_point_object = parsed_proof.pairing_point_object();

@@ -34,10 +34,10 @@ assert!(verify(&env, vk, proof, &pubs).is_ok()); // success
 ```
 
 > **Note:** Please note that this verifier currently only supports the following configuration:
-- **bb version:** proofs and verification keys must be generated with Barretenberg (`bb`) **5.0.x** (proofs from bb 3.x/4.x are not compatible — the proof format, Fiat-Shamir transcript and several relations changed between major versions),
+- **bb version:** proofs and verification keys must be generated with Barretenberg (`bb`) **4.2.x** (proofs from bb 3.x or 5.x are not compatible — the proof format, Fiat-Shamir transcript and several relations changed between major versions),
 - **ZK vs Plain:** Noir is able to generate "plain" proofs where there is no guarantee for witness privacy, as well as zero-knowledge (ZK) proofs for a given circuit. Our verifier is compatible with *both* types of proofs,
 - **Transcript generation:** Keccak256 is used as the hash function,
-- **Recursive proofs:** currently not supported (proofs must carry the default, all-zero pairing point object that bb 5.0 emits for non-recursive circuits).
+- **Recursive proofs:** currently not supported (proofs must carry the default, all-zero pairing point object that bb 4.x emits for non-recursive circuits).
 
 > When working with a plain proof, wrap its bytes in the `ProofType::Plain` variant, like so: `let proof: ProofType = ProofType::Plain(Box::new(plain_proof_data));`
 

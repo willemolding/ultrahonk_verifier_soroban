@@ -149,7 +149,7 @@ fn read_evm_word(data: &mut Bytes) -> Result<EVMWord, ProofError> {
     Ok(chunk)
 }
 
-// Validate the limb ranges of the pairing point object (since bb 5.0):
+// Validate the limb ranges of the pairing point object (since bb 4.x):
 // even-indexed limbs hold the low 136 bits of a coordinate, odd-indexed limbs
 // the high 120 bits, so the leading bytes of each EVM word must be zero.
 fn validate_pairing_point_limbs(
@@ -1018,7 +1018,7 @@ impl CommonProofData for ParsedProof {
 }
 
 // Convert a single G1 point from 4 EVM words (2 limbs per coordinate).
-// Since bb 5.0 each coordinate is encoded as [lo (136 bits), hi (120 bits)].
+// Since bb 4.x each coordinate is encoded as [lo (136 bits), hi (120 bits)].
 fn convert_g1_point_from_words(
     env: &Env,
     words: &[EVMWord], // words must be a 4-element slice
@@ -1085,7 +1085,7 @@ pub(crate) fn convert_pairing_points_to_g1(
 }
 
 // Check whether the pairing point object is the all-zero default, which since
-// bb 5.0 indicates that no recursive verification occurred in the circuit.
+// bb 4.x indicates that no recursive verification occurred in the circuit.
 pub(crate) fn pairing_points_are_default(
     pairing_points: &[EVMWord; PAIRING_POINTS_SIZE],
 ) -> bool {

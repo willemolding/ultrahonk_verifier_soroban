@@ -217,7 +217,7 @@ pub(crate) struct RelationParametersChallenges {
 }
 
 impl RelationParametersChallenges {
-    // Constructor. Since bb 5.0 there is a single eta challenge; eta_two and
+    // Constructor. Since bb 4.x there is a single eta challenge; eta_two and
     // eta_three are its powers (eta², eta³) rather than independent challenges.
     pub(crate) fn new(eta: Fr, beta: Fr, gamma: Fr) -> Self {
         let eta_two = eta * eta;
@@ -349,7 +349,7 @@ fn generate_relation_parameters_challenges(
     )
 }
 
-// Generate the eta challenge. Since bb 5.0 a single eta challenge is squeezed here
+// Generate the eta challenge. Since bb 4.x a single eta challenge is squeezed here
 // (its powers are computed by the relations); previously this round generated
 // eta, eta_two and eta_three via an extra hash.
 fn generate_eta_challenge(
